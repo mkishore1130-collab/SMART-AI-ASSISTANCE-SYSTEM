@@ -1,0 +1,46 @@
+from ultralytics import YOLO
+import cv2
+import numpy as np
+
+model = YOLO("yolov8s.pt")
+
+VEHICLE_CLASSES = [2, 3, 5, 7]
+
+def detect_vehicles(frame):
+
+    results = model(frame, conf=0.30)
+
+    emergency_detected = False
+
+    for r in results:
+        for box in r.boxes:
+
+            cls = int(box.cls[0])
+
+            if cls in VEHICLE_CLASSES:
+
+                x1, y1, x2, y2 = map(int, box.xyxy[0])
+
+                vehicle_crop = frame[y1:y2, x1:x2]
+
+                if vehicle_crop.size != 0:
+                    avg_color = vehicle_crop.mean(axis=(0,1))
+                    b, g, r_col = avg_color
+
+                    # 🔥 IMPROVED EMERGENCY LOGIC
+                    if r_col > 80 and r_col > g and r_col > b and (x2-x1) > 100:
+                        emergency_detected = True
+                        label = "EMERGENCY VEHICLE"
+                        color = (0,0,255)
+                    else:
+                        label = "Vehicle"
+                        color = (0,255,0)
+                else:
+                    label = "Vehicle"
+                    color = (0,255,0)
+
+                cv2.rectangle(frame, (x1,y1), (x2,y2), color, 2)
+                cv2.putText(frame, label, (x1,y1-10),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
+
+    return frame, emergency_detected

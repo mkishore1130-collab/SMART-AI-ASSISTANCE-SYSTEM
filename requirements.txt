@@ -1,0 +1,8 @@
+streamlit
+opencv-python
+numpy
+ultralytics
+pyttsx3
+folium
+streamlit-folium
+requests
